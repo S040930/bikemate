@@ -1,4 +1,6 @@
 (function () {
+    const BIKEMATE_BUILD_ID = '20260415-2';
+    window.__BIKEMATE_BUILD_ID__ = BIKEMATE_BUILD_ID;
     if (!window.__AMAP_KEY__) {
         window.__AMAP_KEY__ = '25f7f5b7e5ab7cb0a6c95c24abe64882';
     }
@@ -67,13 +69,19 @@
     };
 
     const resolveAmapKey = () => {
+        const bundledKey = (window.__AMAP_KEY__ || '').trim();
         const cached = getCachedKey();
-        if (cached) return Promise.resolve(cached);
 
-        if (window.__AMAP_KEY__) {
-            cacheKey(window.__AMAP_KEY__);
-            return Promise.resolve(window.__AMAP_KEY__);
+        // Always prefer the current bundled JS key so GitHub Pages does not get stuck on a stale localStorage cache.
+        if (bundledKey) {
+            if (cached && cached !== bundledKey) {
+                console.warn(`AMap key cache mismatch detected; replacing cached key with bundled key for build ${BIKEMATE_BUILD_ID}.`);
+            }
+            cacheKey(bundledKey);
+            return Promise.resolve(bundledKey);
         }
+
+        if (cached) return Promise.resolve(cached);
 
         if (API_BASE) {
             console.warn('AMap key endpoint is disabled for static-first deployment. Set window.__AMAP_KEY__ if you need to override the bundled key.');
@@ -171,7 +179,7 @@
     };
 
     window.initAMap = function () {
-        console.log('AMap API loaded successfully');
+        console.log(`AMap API loaded successfully (BikeMate build ${BIKEMATE_BUILD_ID})`);
 
         if (window.performanceMonitor) {
             window.performanceMonitor.end('Map API load');
